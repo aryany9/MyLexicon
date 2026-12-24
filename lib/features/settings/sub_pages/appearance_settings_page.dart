@@ -1,5 +1,5 @@
 import 'package:mylexicon/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/app_theme_preference.dart';
 import '../../../core/providers/display_preferences_provider.dart';

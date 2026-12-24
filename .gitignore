@@ -12,6 +12,7 @@
 .swiftpm/
 migrate_working_dir/
 temp/
+/.artifacts/
 
 # IntelliJ related
 *.iml
@@ -45,5 +46,6 @@ todo.md
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
 /android/key.properties
 /android/app/upload-keystore.jks

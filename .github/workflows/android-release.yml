@@ -20,7 +20,7 @@ concurrency:
 # Pinning Flutter version to ensure reproducible builds. 
 # F-Droid extracts this exact value from the recipe so its build matches upstream.
 env:
-  FLUTTER_VERSION: '3.44.9'
+  FLUTTER_VERSION: '3.50.4'
 
 jobs:
   build:

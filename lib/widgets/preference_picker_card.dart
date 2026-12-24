@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A selectable option item displayed in [PreferencePickerCard]'s bottom sheet.
 class PreferencePickerOption<T> {
