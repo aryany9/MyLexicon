@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'preference_picker_card.dart';
 
 export 'preference_picker_card.dart' show PreferencePickerOption;

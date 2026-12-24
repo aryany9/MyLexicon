@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:mylexicon/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/database_service.dart';
@@ -280,8 +280,6 @@ class DataSettingsPage extends ConsumerWidget {
       final Uri? savedUri = await FilePicker.saveFile(
         dialogTitle: saveDialogTitle,
         fileName: fileName,
-        type: FileType.custom,
-        allowedExtensions: [format.name],
         bytes: bytes,
       );
 
