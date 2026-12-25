@@ -70,11 +70,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseServiceProvider.overrideWithValue(dbService),
-          showTypeBadgesProvider.overrideWith((ref) {
-            final notifier = ShowTypeBadgesNotifier();
-            notifier.state = true;
-            return notifier;
-          }),
+          showTypeBadgesProvider.overrideWithBuild((ref, notifier) => true),
         ],
         child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales,home: HomeScreen()),
       ),
@@ -113,11 +109,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseServiceProvider.overrideWithValue(dbService),
-          showTypeBadgesProvider.overrideWith((ref) {
-            final notifier = ShowTypeBadgesNotifier();
-            notifier.state = false;
-            return notifier;
-          }),
+          showTypeBadgesProvider.overrideWithBuild((ref, notifier) => false),
         ],
         child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales,home: HomeScreen()),
       ),

@@ -7,23 +7,25 @@ enum SortOrder { newestFirst, oldestFirst, aToZ, zToA }
 const _kSortOrderKeyPrefix = 'sort_order_';
 
 final sortOrderProvider =
-    StateNotifierProvider<SortOrderNotifier, Map<LexiconType, SortOrder>>((ref) {
-  return SortOrderNotifier();
-});
+    NotifierProvider<SortOrderNotifier, Map<LexiconType, SortOrder>>(
+  SortOrderNotifier.new,
+);
 
-class SortOrderNotifier extends StateNotifier<Map<LexiconType, SortOrder>> {
-  SortOrderNotifier()
-      : super({
-          LexiconType.word: SortOrder.newestFirst,
-          LexiconType.quote: SortOrder.newestFirst,
-          LexiconType.phrase: SortOrder.newestFirst,
-          LexiconType.idiom: SortOrder.newestFirst,
-        }) {
+class SortOrderNotifier extends Notifier<Map<LexiconType, SortOrder>> {
+  @override
+  Map<LexiconType, SortOrder> build() {
     _loadAll();
+    return {
+      LexiconType.word: SortOrder.newestFirst,
+      LexiconType.quote: SortOrder.newestFirst,
+      LexiconType.phrase: SortOrder.newestFirst,
+      LexiconType.idiom: SortOrder.newestFirst,
+    };
   }
 
   Future<void> _loadAll() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final updated = <LexiconType, SortOrder>{};
     for (final type in LexiconType.values) {
       final key = '$_kSortOrderKeyPrefix${type.name}';

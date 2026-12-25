@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,19 +72,23 @@ void main() {
 
   group('AppThemePreferenceNotifier Tests', () {
     test('Default preference is system with defaultLight and defaultDark', () {
-      final notifier = AppThemePreferenceNotifier();
-      expect(notifier.state.mode, ThemeMode.system);
-      expect(notifier.state.lightThemeName, AppThemeName.defaultLight);
-      expect(notifier.state.darkThemeName, AppThemeName.defaultDark);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final pref = container.read(appThemePreferenceProvider);
+      expect(pref.mode, ThemeMode.system);
+      expect(pref.lightThemeName, AppThemeName.defaultLight);
+      expect(pref.darkThemeName, AppThemeName.defaultDark);
     });
 
     test(
       'Setting mode updates state and persists to SharedPreferences',
       () async {
-        final notifier = AppThemePreferenceNotifier();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final notifier = container.read(appThemePreferenceProvider.notifier);
 
         await notifier.setMode(ThemeMode.dark);
-        expect(notifier.state.mode, ThemeMode.dark);
+        expect(container.read(appThemePreferenceProvider).mode, ThemeMode.dark);
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('app_theme_mode'), 'dark');
@@ -91,20 +96,30 @@ void main() {
     );
 
     test('Setting light theme updates state and persists', () async {
-      final notifier = AppThemePreferenceNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(appThemePreferenceProvider.notifier);
 
       await notifier.setLightTheme(AppThemeName.solarizedLight);
-      expect(notifier.state.lightThemeName, AppThemeName.solarizedLight);
+      expect(
+        container.read(appThemePreferenceProvider).lightThemeName,
+        AppThemeName.solarizedLight,
+      );
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('app_light_theme'), 'solarizedLight');
     });
 
     test('Setting dark theme updates state and persists', () async {
-      final notifier = AppThemePreferenceNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(appThemePreferenceProvider.notifier);
 
       await notifier.setDarkTheme(AppThemeName.abyss);
-      expect(notifier.state.darkThemeName, AppThemeName.abyss);
+      expect(
+        container.read(appThemePreferenceProvider).darkThemeName,
+        AppThemeName.abyss,
+      );
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('app_dark_theme'), 'abyss');
@@ -117,12 +132,15 @@ void main() {
         'app_dark_theme': 'kimbieDark',
       });
 
-      final notifier = AppThemePreferenceNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(appThemePreferenceProvider);
       await Future<void>.delayed(Duration.zero);
 
-      expect(notifier.state.mode, ThemeMode.light);
-      expect(notifier.state.lightThemeName, AppThemeName.solarizedLight);
-      expect(notifier.state.darkThemeName, AppThemeName.kimbieDark);
+      final pref = container.read(appThemePreferenceProvider);
+      expect(pref.mode, ThemeMode.light);
+      expect(pref.lightThemeName, AppThemeName.solarizedLight);
+      expect(pref.darkThemeName, AppThemeName.kimbieDark);
     });
 
     test(
@@ -135,21 +153,26 @@ void main() {
           'app_dark_theme': 'non_existent',
         });
 
-        final notifier = AppThemePreferenceNotifier();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(appThemePreferenceProvider);
         await Future<void>.delayed(Duration.zero);
 
-        expect(notifier.state.mode, ThemeMode.system);
-        expect(notifier.state.lightThemeName, AppThemeName.defaultLight);
-        expect(notifier.state.darkThemeName, AppThemeName.defaultDark);
+        final pref = container.read(appThemePreferenceProvider);
+        expect(pref.mode, ThemeMode.system);
+        expect(pref.lightThemeName, AppThemeName.defaultLight);
+        expect(pref.darkThemeName, AppThemeName.defaultDark);
       },
     );
 
     test('setAmoled updates state and persists to SharedPreferences', () async {
-      final notifier = AppThemePreferenceNotifier();
-      expect(notifier.state.isAmoled, false);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(appThemePreferenceProvider.notifier);
+      expect(container.read(appThemePreferenceProvider).isAmoled, false);
 
       await notifier.setAmoled(true);
-      expect(notifier.state.isAmoled, true);
+      expect(container.read(appThemePreferenceProvider).isAmoled, true);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('app_theme_is_amoled'), true);

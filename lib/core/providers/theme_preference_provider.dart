@@ -5,13 +5,15 @@ import '../models/app_theme_preference.dart';
 import '../theme/app_theme_name.dart';
 
 final appThemePreferenceProvider =
-    StateNotifierProvider<AppThemePreferenceNotifier, AppThemePreference>((ref) {
-  return AppThemePreferenceNotifier();
-});
+    NotifierProvider<AppThemePreferenceNotifier, AppThemePreference>(
+  AppThemePreferenceNotifier.new,
+);
 
-class AppThemePreferenceNotifier extends StateNotifier<AppThemePreference> {
-  AppThemePreferenceNotifier() : super(const AppThemePreference()) {
+class AppThemePreferenceNotifier extends Notifier<AppThemePreference> {
+  @override
+  AppThemePreference build() {
     _load();
+    return const AppThemePreference();
   }
 
   static const _modeKey = 'app_theme_mode';
@@ -21,6 +23,7 @@ class AppThemePreferenceNotifier extends StateNotifier<AppThemePreference> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final modeStr = prefs.getString(_modeKey);
     final lightThemeStr = prefs.getString(_lightThemeKey);
     final darkThemeStr = prefs.getString(_darkThemeKey);

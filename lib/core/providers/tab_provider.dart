@@ -14,19 +14,20 @@ const _knownTabPaths = <String>{
   '/settings',
 };
 
-final defaultTabProvider = StateNotifierProvider<DefaultTabNotifier, String>(
-  (ref) {
-    return DefaultTabNotifier();
-  },
+final defaultTabProvider = NotifierProvider<DefaultTabNotifier, String>(
+  DefaultTabNotifier.new,
 );
 
-class DefaultTabNotifier extends StateNotifier<String> {
-  DefaultTabNotifier() : super('/') {
+class DefaultTabNotifier extends Notifier<String> {
+  @override
+  String build() {
     _loadDefaultTab();
+    return '/';
   }
 
   Future<void> _loadDefaultTab() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
 
     // Try reading the new string key first.
     final saved = prefs.getString(kDefaultTabPathKey);

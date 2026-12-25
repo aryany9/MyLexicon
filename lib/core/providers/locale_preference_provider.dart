@@ -1,20 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final localePreferenceProvider = StateNotifierProvider<LocalePreferenceNotifier, String>((ref) {
-  return LocalePreferenceNotifier();
-});
+final localePreferenceProvider =
+    NotifierProvider<LocalePreferenceNotifier, String>(
+  LocalePreferenceNotifier.new,
+);
 
-class LocalePreferenceNotifier extends StateNotifier<String> {
+class LocalePreferenceNotifier extends Notifier<String> {
   static const _key = 'app_locale';
   SharedPreferences? _prefs;
 
-  LocalePreferenceNotifier() : super('system') {
+  @override
+  String build() {
     _init();
+    return 'system';
   }
 
   Future<void> _init() async {
     _prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     state = _prefs?.getString(_key) ?? 'system';
   }
 

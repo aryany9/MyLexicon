@@ -8,17 +8,18 @@ enum ListDensity { compact, comfortable, detailed }
 const _kListDensityKey = 'list_density';
 
 final listDensityProvider =
-    StateNotifierProvider<ListDensityNotifier, ListDensity>((ref) {
-  return ListDensityNotifier();
-});
+    NotifierProvider<ListDensityNotifier, ListDensity>(ListDensityNotifier.new);
 
-class ListDensityNotifier extends StateNotifier<ListDensity> {
-  ListDensityNotifier() : super(ListDensity.detailed) {
+class ListDensityNotifier extends Notifier<ListDensity> {
+  @override
+  ListDensity build() {
     _load();
+    return ListDensity.detailed;
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final stored = prefs.getString(_kListDensityKey);
     if (stored != null) {
       for (final density in ListDensity.values) {
@@ -43,17 +44,18 @@ const _kShowCardTagsKey = 'show_card_tags';
 const _kShowTypeBadgesKey = 'show_type_badges';
 
 final showCardTagsProvider =
-    StateNotifierProvider<ShowCardTagsNotifier, bool>((ref) {
-  return ShowCardTagsNotifier();
-});
+    NotifierProvider<ShowCardTagsNotifier, bool>(ShowCardTagsNotifier.new);
 
-class ShowCardTagsNotifier extends StateNotifier<bool> {
-  ShowCardTagsNotifier() : super(true) {
+class ShowCardTagsNotifier extends Notifier<bool> {
+  @override
+  bool build() {
     _load();
+    return true;
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     state = prefs.getBool(_kShowCardTagsKey) ?? true;
   }
 
@@ -67,17 +69,18 @@ class ShowCardTagsNotifier extends StateNotifier<bool> {
 }
 
 final showTypeBadgesProvider =
-    StateNotifierProvider<ShowTypeBadgesNotifier, bool>((ref) {
-  return ShowTypeBadgesNotifier();
-});
+    NotifierProvider<ShowTypeBadgesNotifier, bool>(ShowTypeBadgesNotifier.new);
 
-class ShowTypeBadgesNotifier extends StateNotifier<bool> {
-  ShowTypeBadgesNotifier() : super(true) {
+class ShowTypeBadgesNotifier extends Notifier<bool> {
+  @override
+  bool build() {
     _load();
+    return true;
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     state = prefs.getBool(_kShowTypeBadgesKey) ?? true;
   }
 
@@ -106,17 +109,18 @@ enum AppFontFamily {
 const _kFontFamilyKey = 'app_font_family';
 
 final fontFamilyPreferenceProvider =
-    StateNotifierProvider<FontFamilyNotifier, AppFontFamily>((ref) {
-  return FontFamilyNotifier();
-});
+    NotifierProvider<FontFamilyNotifier, AppFontFamily>(FontFamilyNotifier.new);
 
-class FontFamilyNotifier extends StateNotifier<AppFontFamily> {
-  FontFamilyNotifier() : super(AppFontFamily.system) {
+class FontFamilyNotifier extends Notifier<AppFontFamily> {
+  @override
+  AppFontFamily build() {
     _load();
+    return AppFontFamily.system;
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final stored = prefs.getString(_kFontFamilyKey);
     if (stored != null) {
       for (final font in AppFontFamily.values) {
@@ -152,17 +156,18 @@ enum AppTextScale {
 const _kTextScaleKey = 'app_text_scale';
 
 final textScalePreferenceProvider =
-    StateNotifierProvider<TextScaleNotifier, AppTextScale>((ref) {
-  return TextScaleNotifier();
-});
+    NotifierProvider<TextScaleNotifier, AppTextScale>(TextScaleNotifier.new);
 
-class TextScaleNotifier extends StateNotifier<AppTextScale> {
-  TextScaleNotifier() : super(AppTextScale.normal) {
+class TextScaleNotifier extends Notifier<AppTextScale> {
+  @override
+  AppTextScale build() {
     _load();
+    return AppTextScale.normal;
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final stored = prefs.getString(_kTextScaleKey);
     if (stored != null) {
       for (final scale in AppTextScale.values) {

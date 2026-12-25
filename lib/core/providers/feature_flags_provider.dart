@@ -4,18 +4,20 @@ import '../models/app_feature.dart';
 
 /// Provider exposing the current feature flag state for all [AppFeature]s.
 final featureFlagsProvider =
-    StateNotifierProvider<FeatureFlagsNotifier, Map<AppFeature, bool>>((ref) {
-  return FeatureFlagsNotifier();
-});
+    NotifierProvider<FeatureFlagsNotifier, Map<AppFeature, bool>>(
+  FeatureFlagsNotifier.new,
+);
 
-class FeatureFlagsNotifier extends StateNotifier<Map<AppFeature, bool>> {
-  FeatureFlagsNotifier()
-      : super({for (final f in AppFeature.values) f: true}) {
+class FeatureFlagsNotifier extends Notifier<Map<AppFeature, bool>> {
+  @override
+  Map<AppFeature, bool> build() {
     _loadAll();
+    return {for (final f in AppFeature.values) f: true};
   }
 
   Future<void> _loadAll() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final updated = <AppFeature, bool>{};
     for (final feature in AppFeature.values) {
       updated[feature] = prefs.getBool(feature.prefKey) ?? true;
