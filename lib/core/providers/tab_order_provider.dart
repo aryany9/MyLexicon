@@ -13,18 +13,20 @@ const List<String> kDefaultTabOrder = [
   '/collections',
 ];
 
-final tabOrderProvider =
-    StateNotifierProvider<TabOrderNotifier, List<String>>((ref) {
-  return TabOrderNotifier();
-});
+final tabOrderProvider = NotifierProvider<TabOrderNotifier, List<String>>(
+  TabOrderNotifier.new,
+);
 
-class TabOrderNotifier extends StateNotifier<List<String>> {
-  TabOrderNotifier() : super(kDefaultTabOrder) {
+class TabOrderNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() {
     _loadTabOrder();
+    return kDefaultTabOrder;
   }
 
   Future<void> _loadTabOrder() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
     final saved = prefs.getStringList(kTabOrderKey);
     if (saved != null && saved.isNotEmpty) {
       // Ensure all known moveable paths exist in the loaded list

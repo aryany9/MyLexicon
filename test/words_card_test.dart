@@ -54,11 +54,7 @@ void main() {
       key: ValueKey('$density-$isSelectionMode-$isSelected'),
       overrides: [
         databaseServiceProvider.overrideWithValue(dbService),
-        listDensityProvider.overrideWith((ref) {
-          final notifier = ListDensityNotifier();
-          notifier.state = density;
-          return notifier;
-        }),
+        listDensityProvider.overrideWithBuild((ref, notifier) => density),
       ],
       child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
