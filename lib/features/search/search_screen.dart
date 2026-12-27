@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/services/database_service.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_entry.dart';
 import '../../models/lexicon_type.dart';
 import '../../core/models/app_feature.dart';
 import '../../core/providers/display_preferences_provider.dart';
 import '../../core/providers/feature_flags_provider.dart';
+import '../../widgets/responsive_container.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -169,8 +171,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             TextButton(onPressed: _clearFilters, child: Text(l10n.reset)),
         ],
       ),
-      body: Column(
-        children: [
+      body: ResponsiveContainer(
+        maxWidth: ResponsiveLayout.maxSearchWidth,
+        child: Column(
+          children: [
           // Search Input Bar
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -292,13 +296,50 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   return _buildEmptyState(context, hasActiveFilters);
                 }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16.0),
-                  itemCount: results.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    return _buildEntryCard(context, ref, results[index]);
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final pagePad = ResponsiveLayout.pagePaddingOf(context);
+                    if (constraints.maxWidth < 700) {
+                      return ListView.separated(
+                        padding: EdgeInsets.all(pagePad),
+                        itemCount: results.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          return _buildEntryCard(context, ref, results[index]);
+                        },
+                      );
+                    }
+
+                    final rowCount = (results.length / 2).ceil();
+                    return ListView.separated(
+                      padding: EdgeInsets.all(pagePad),
+                      itemCount: rowCount,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, rowIndex) {
+                        final firstIndex = rowIndex * 2;
+                        final secondIndex = firstIndex + 1;
+                        final first = results[firstIndex];
+                        final second = secondIndex < results.length
+                            ? results[secondIndex]
+                            : null;
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _buildEntryCard(context, ref, first),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: second != null
+                                  ? _buildEntryCard(context, ref, second)
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        );
+                      },
+                    );
                   },
                 );
               },
@@ -306,7 +347,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               error: (err, stack) => Center(child: Text(AppLocalizations.of(context)!.error(err.toString()))),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

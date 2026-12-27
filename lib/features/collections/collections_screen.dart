@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/services/database_service.dart';
 import '../../core/providers/display_preferences_provider.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_collection.dart';
+import '../../widgets/responsive_container.dart';
 
 final List<int> _collectionColors = [
   0xFF6366F1, // Indigo
@@ -243,6 +245,7 @@ class CollectionsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final collectionsAsync = ref.watch(collectionsProvider);
     final entriesAsync = ref.watch(entriesProvider);
+    final useSideNav = ResponsiveLayout.useSideNav(context);
 
     return PopScope(
       canPop: false,
@@ -255,7 +258,20 @@ class CollectionsScreen extends ConsumerWidget {
         }
       },
       child: Scaffold(
-      appBar: AppBar(title: Text(l10n.navCollections)),
+      appBar: AppBar(
+        title: Text(l10n.navCollections),
+        actions: [
+          if (useSideNav)
+            Padding(
+              padding: const EdgeInsets.only(right: 12.0),
+              child: FilledButton.icon(
+                onPressed: () => _showCollectionForm(context, ref),
+                icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                label: Text(l10n.addCollection),
+              ),
+            ),
+        ],
+      ),
       body: collectionsAsync.when(
         data: (collections) {
           if (collections.isEmpty) {
@@ -264,23 +280,90 @@ class CollectionsScreen extends ConsumerWidget {
 
           return entriesAsync.when(
             data: (entries) {
-              return ListView.separated(
-                padding: const EdgeInsets.all(16.0),
-                itemCount: collections.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final col = collections[index];
-                  // Calculate count of entries in this collection
-                  final count = entries
-                      .where(
-                        (e) =>
-                            e.collectionId == col.id ||
-                            e.collectionIds.contains(col.id),
-                      )
-                      .length;
+              final pagePad = ResponsiveLayout.pagePaddingOf(context);
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final effectiveWidth = constraints.maxWidth >
+                          ResponsiveLayout.maxListWidth
+                      ? ResponsiveLayout.maxListWidth
+                      : constraints.maxWidth;
+                  final columns = ResponsiveLayout.gridColumnsForWidth(
+                    effectiveWidth,
+                    minTileWidth: 340,
+                    maxColumns: 3,
+                  );
 
-                  return _buildCollectionCard(context, ref, col, count);
+                  if (columns <= 1) {
+                    return ResponsiveContainer(
+                      maxWidth: ResponsiveLayout.maxListWidth,
+                      child: ListView.separated(
+                        padding: EdgeInsets.all(pagePad),
+                        itemCount: collections.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final col = collections[index];
+                          final count = entries
+                              .where(
+                                (e) =>
+                                    e.collectionId == col.id ||
+                                    e.collectionIds.contains(col.id),
+                              )
+                              .length;
+
+                          return _buildCollectionCard(context, ref, col, count);
+                        },
+                      ),
+                    );
+                  }
+
+                  final rowCount = (collections.length / columns).ceil();
+                  return ResponsiveContainer(
+                    maxWidth: ResponsiveLayout.maxListWidth,
+                    child: ListView.separated(
+                      padding: EdgeInsets.all(pagePad),
+                      itemCount: rowCount,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, rowIndex) {
+                        final rowChildren = <Widget>[];
+                        for (int c = 0; c < columns; c++) {
+                          if (c > 0) {
+                            rowChildren.add(const SizedBox(width: 12));
+                          }
+                          final idx = rowIndex * columns + c;
+                          if (idx < collections.length) {
+                            final col = collections[idx];
+                            final count = entries
+                                .where(
+                                  (e) =>
+                                      e.collectionId == col.id ||
+                                      e.collectionIds.contains(col.id),
+                                )
+                                .length;
+                            rowChildren.add(
+                              Expanded(
+                                child: _buildCollectionCard(
+                                  context,
+                                  ref,
+                                  col,
+                                  count,
+                                ),
+                              ),
+                            );
+                          } else {
+                            rowChildren.add(
+                              const Expanded(child: SizedBox.shrink()),
+                            );
+                          }
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: rowChildren,
+                        );
+                      },
+                    ),
+                  );
                 },
               );
             },
@@ -293,10 +376,12 @@ class CollectionsScreen extends ConsumerWidget {
         error: (err, stack) =>
             Center(child: Text(AppLocalizations.of(context)!.errorLoadingCollections(err.toString()))),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showCollectionForm(context, ref),
-        child: const Icon(Icons.create_new_folder_outlined),
-      ),
+      floatingActionButton: useSideNav
+          ? null
+          : FloatingActionButton(
+              onPressed: () => _showCollectionForm(context, ref),
+              child: const Icon(Icons.create_new_folder_outlined),
+            ),
     ),
   );
 }
@@ -519,11 +604,13 @@ class _CollectionDetailSubpage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: density == ListDensity.compact
-                ? EdgeInsets.zero
-                : const EdgeInsets.all(16.0),
-            itemCount: entries.length,
+          return ResponsiveContainer(
+            maxWidth: ResponsiveLayout.maxListWidth,
+            child: ListView.separated(
+              padding: density == ListDensity.compact
+                  ? EdgeInsets.zero
+                  : EdgeInsets.all(ResponsiveLayout.pagePaddingOf(context)),
+              itemCount: entries.length,
             separatorBuilder: (context, index) => density == ListDensity.compact
                 ? const Divider(height: 1)
                 : const SizedBox(height: 12),
@@ -637,6 +724,7 @@ class _CollectionDetailSubpage extends ConsumerWidget {
                   );
               }
             },
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mylexicon/core/constants/size_constants.dart';
 import '../../core/services/database_service.dart';
+import '../../core/providers/display_preferences_provider.dart';
 import '../../core/providers/sort_order_provider.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_type.dart';
+import '../../widgets/responsive_container.dart';
 import '../../widgets/words_card.dart';
 
 class CategoryListScreen extends ConsumerStatefulWidget {
@@ -128,6 +131,7 @@ class _CategoryListScreenState extends ConsumerState<CategoryListScreen> {
     final sortOrderMap = ref.watch(sortOrderProvider);
     final currentSortOrder = sortOrderMap[widget.type] ?? SortOrder.newestFirst;
     final title = widget.type.localizedPlural(l10n);
+    final useSideNav = ResponsiveLayout.useSideNav(context);
 
     return PopScope(
       canPop: false,
@@ -184,6 +188,16 @@ class _CategoryListScreenState extends ConsumerState<CategoryListScreen> {
                   ),
                 ]
               : [
+                  if (useSideNav)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: FilledButton.icon(
+                        onPressed: () => context
+                            .push('/entry-form?type=${widget.type.name}'),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(widget.type.localizedAdd(l10n)),
+                      ),
+                    ),
                   IconButton(
                     icon: Icon(Icons.checklist_rounded),
                     tooltip: l10n.selectItemsTooltip,
@@ -234,23 +248,116 @@ class _CategoryListScreenState extends ConsumerState<CategoryListScreen> {
               return _buildEmptyState(context, title, l10n);
             }
 
-            return ListView.separated(
-              itemCount: entries.length,
-              separatorBuilder: (context, index) =>
-                  SizedBox(height: SizeConstants.space10),
-              itemBuilder: (context, index) {
-                final entry = entries[index];
-                return WordsCard(
-                  ref: ref,
-                  entry: entry,
-                  isSelectionMode: _isSelectionMode,
-                  isSelected: _selectedIds.contains(entry.id),
-                  onSelect: () => _toggleSelection(entry.id),
-                  onLongPress: () {
-                    if (!_isSelectionMode) {
-                      _enterSelectionMode(entry.id);
-                    }
-                  },
+            final density = ref.watch(listDensityProvider);
+            final horizontalPad = ResponsiveLayout.isCompact(context)
+                ? 0.0
+                : ResponsiveLayout.pagePaddingOf(context);
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final effectiveWidth = constraints.maxWidth >
+                        ResponsiveLayout.maxListWidth
+                    ? ResponsiveLayout.maxListWidth
+                    : constraints.maxWidth;
+                final useTwoColumns =
+                    density != ListDensity.compact && effectiveWidth >= 720;
+
+                if (!useTwoColumns) {
+                  return ResponsiveContainer(
+                    maxWidth: ResponsiveLayout.maxListWidth,
+                    child: ListView.separated(
+                      padding: EdgeInsets.only(
+                        left: horizontalPad,
+                        right: horizontalPad,
+                        top: 8,
+                        bottom: useSideNav
+                            ? SizeConstants.xl
+                            : SizeConstants.fabSpacer,
+                      ),
+                      itemCount: entries.length,
+                      separatorBuilder: (context, index) =>
+                          SizedBox(height: SizeConstants.space10),
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        return WordsCard(
+                          ref: ref,
+                          entry: entry,
+                          isSelectionMode: _isSelectionMode,
+                          isSelected: _selectedIds.contains(entry.id),
+                          onSelect: () => _toggleSelection(entry.id),
+                          onLongPress: () {
+                            if (!_isSelectionMode) {
+                              _enterSelectionMode(entry.id);
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  );
+                }
+
+                final rowCount = (entries.length / 2).ceil();
+                return ResponsiveContainer(
+                  maxWidth: ResponsiveLayout.maxListWidth,
+                  child: ListView.separated(
+                    padding: EdgeInsets.only(
+                      left: horizontalPad,
+                      right: horizontalPad,
+                      top: 8,
+                      bottom: useSideNav
+                          ? SizeConstants.xl
+                          : SizeConstants.fabSpacer,
+                    ),
+                    itemCount: rowCount,
+                    separatorBuilder: (context, index) =>
+                        SizedBox(height: SizeConstants.md),
+                    itemBuilder: (context, rowIndex) {
+                      final firstIndex = rowIndex * 2;
+                      final secondIndex = firstIndex + 1;
+                      final first = entries[firstIndex];
+                      final second = secondIndex < entries.length
+                          ? entries[secondIndex]
+                          : null;
+
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: WordsCard(
+                              ref: ref,
+                              entry: first,
+                              isSelectionMode: _isSelectionMode,
+                              isSelected: _selectedIds.contains(first.id),
+                              onSelect: () => _toggleSelection(first.id),
+                              onLongPress: () {
+                                if (!_isSelectionMode) {
+                                  _enterSelectionMode(first.id);
+                                }
+                              },
+                            ),
+                          ),
+                          SizedBox(width: SizeConstants.md),
+                          Expanded(
+                            child: second != null
+                                ? WordsCard(
+                                    ref: ref,
+                                    entry: second,
+                                    isSelectionMode: _isSelectionMode,
+                                    isSelected:
+                                        _selectedIds.contains(second.id),
+                                    onSelect: () => _toggleSelection(second.id),
+                                    onLongPress: () {
+                                      if (!_isSelectionMode) {
+                                        _enterSelectionMode(second.id);
+                                      }
+                                    },
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 );
               },
             );
@@ -259,7 +366,7 @@ class _CategoryListScreenState extends ConsumerState<CategoryListScreen> {
           error: (err, stack) =>
               Center(child: Text(l10n.errorLoadingEntries(err.toString()))),
         ),
-        floatingActionButton: _isSelectionMode
+        floatingActionButton: (_isSelectionMode || useSideNav)
             ? null
             : FloatingActionButton.extended(
                 onPressed: () =>

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/utils/responsive_layout.dart';
+import '../../widgets/responsive_container.dart';
 import 'sub_pages/appearance_settings_page.dart';
 import 'sub_pages/navigation_settings_page.dart';
 import 'sub_pages/tags_settings_page.dart';
@@ -43,9 +45,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.settings)),
-        body: ListView(
-          padding: EdgeInsets.symmetric(vertical: 8.0),
-          children: [
+        body: ResponsiveContainer(
+          maxWidth: ResponsiveLayout.maxSettingsWidth,
+          child: ListView(
+            padding: EdgeInsets.symmetric(vertical: 8.0),
+            children: [
             ListTile(
               leading: Icon(Icons.palette_outlined),
               title: Text(l10n.appearance),
@@ -119,7 +123,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 );
               },
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
