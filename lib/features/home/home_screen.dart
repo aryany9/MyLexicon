@@ -262,25 +262,31 @@ class HomeScreen extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final int crossAxisCount;
-        final double aspectRatio;
+        final double? mainAxisExtent;
         if (cards.length == 1) {
           crossAxisCount = 1;
-          aspectRatio = constraints.maxWidth >= 640 ? 4.5 : 3.0;
-        } else if (constraints.maxWidth >= 640) {
+          mainAxisExtent = constraints.maxWidth >= 500 ? 92.0 : 100.0;
+        } else if (constraints.maxWidth >= 860) {
           crossAxisCount = cards.length.clamp(2, 4);
-          aspectRatio = 2.2;
+          mainAxisExtent = 96.0;
+        } else if (constraints.maxWidth >= 500) {
+          crossAxisCount = 2;
+          mainAxisExtent = 92.0;
         } else {
           crossAxisCount = 2;
-          aspectRatio = 1.6;
+          mainAxisExtent = null;
         }
 
-        return GridView.count(
+        return GridView(
           shrinkWrap: true,
           physics: NeverScrollableScrollPhysics(),
-          crossAxisCount: crossAxisCount,
-          childAspectRatio: aspectRatio,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisExtent: mainAxisExtent,
+            childAspectRatio: mainAxisExtent == null ? 1.6 : 1.0,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+          ),
           children: cards,
         );
       },

@@ -36,8 +36,8 @@ class StatCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: isWide ? 18.0 : 12.0,
-            vertical: isWide ? 14.0 : 12.0,
+            horizontal: isWide ? 16.0 : 12.0,
+            vertical: isWide ? 12.0 : 12.0,
           ),
           child: isWide
               ? Row(
@@ -52,26 +52,30 @@ class StatCard extends StatelessWidget {
                       ),
                       child: Icon(icon, color: color, size: 24),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              count.toString(),
-                              style: TextStyle(
-                                fontSize: sizeClass == WindowSizeClass.expanded
-                                    ? 32
-                                    : 28,
-                                fontWeight: FontWeight.w600,
-                                height: 1.1,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                count.toString(),
+                                style: TextStyle(
+                                  fontSize:
+                                      sizeClass == WindowSizeClass.expanded
+                                          ? 30
+                                          : 26,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.05,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
