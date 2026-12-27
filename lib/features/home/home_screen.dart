@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/size_constants.dart';
 import '../../core/constants/path_constants.dart';
 import '../../core/services/database_service.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_entry.dart';
 import '../../models/lexicon_type.dart';
 import '../../core/models/app_feature.dart';
 import '../../core/providers/display_preferences_provider.dart';
 import '../../core/providers/feature_flags_provider.dart';
 import '../../widgets/gap.dart';
+import '../../widgets/responsive_container.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/fan_out_fab.dart';
 
@@ -47,8 +49,9 @@ class HomeScreen extends ConsumerWidget {
             },
             child: SingleChildScrollView(
               physics: AlwaysScrollableScrollPhysics(),
-              child: Padding(
-                padding: EdgeInsets.all(SizeConstants.pagePadding),
+              child: ResponsiveContainer(
+                maxWidth: ResponsiveLayout.maxDashboardWidth,
+                padding: EdgeInsets.all(ResponsiveLayout.pagePaddingOf(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -106,17 +109,65 @@ class HomeScreen extends ConsumerWidget {
                           return _buildEmptyState(context);
                         }
                         // Sort by newest first and limit to top 5 recent entries
+                        // (or 6 on wider screens so a 2-column grid stays balanced).
                         final sorted = List<LexiconEntry>.from(entries)
                           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-                        final recent = sorted.take(5).toList();
-                        return ListView.separated(
-                          shrinkWrap: true,
-                          physics: NeverScrollableScrollPhysics(),
-                          itemCount: recent.length,
-                          separatorBuilder: (context, index) =>
-                              Gap.vertical(SizeConstants.space10),
-                          itemBuilder: (context, index) {
-                            return _buildEntryCard(context, ref, recent[index]);
+                        final isCompact = ResponsiveLayout.isCompact(context);
+                        final recent = sorted.take(isCompact ? 5 : 6).toList();
+                        return LayoutBuilder(
+                          builder: (context, constraints) {
+                            if (constraints.maxWidth < 700) {
+                              return ListView.separated(
+                                shrinkWrap: true,
+                                physics: NeverScrollableScrollPhysics(),
+                                itemCount: recent.length,
+                                separatorBuilder: (context, index) =>
+                                    Gap.vertical(SizeConstants.space10),
+                                itemBuilder: (context, index) {
+                                  return _buildEntryCard(
+                                    context,
+                                    ref,
+                                    recent[index],
+                                  );
+                                },
+                              );
+                            }
+
+                            final rows = <Widget>[];
+                            for (int i = 0; i < recent.length; i += 2) {
+                              final first = recent[i];
+                              final second = (i + 1 < recent.length)
+                                  ? recent[i + 1]
+                                  : null;
+                              rows.add(
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: _buildEntryCard(
+                                        context,
+                                        ref,
+                                        first,
+                                      ),
+                                    ),
+                                    Gap.horizontal(SizeConstants.md),
+                                    Expanded(
+                                      child: second != null
+                                          ? _buildEntryCard(
+                                              context,
+                                              ref,
+                                              second,
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (i + 2 < recent.length) {
+                                rows.add(Gap.vertical(SizeConstants.md));
+                              }
+                            }
+                            return Column(children: rows);
                           },
                         );
                       },
@@ -126,8 +177,10 @@ class HomeScreen extends ConsumerWidget {
                           Text(l10n.errorLoadingEntries(err.toString())),
                     ),
                     Gap.vertical(
-                      SizeConstants.fabSpacer,
-                    ), // Space for FAB
+                      ResponsiveLayout.useSideNav(context)
+                          ? SizeConstants.xl
+                          : SizeConstants.fabSpacer,
+                    ), // Space for FAB on compact screens
                   ],
                 ),
               ),
@@ -139,7 +192,8 @@ class HomeScreen extends ConsumerWidget {
         error: (err, stack) =>
             Scaffold(body: Center(child: Text(l10n.error(err.toString())))),
       ),
-      floatingActionButton: FanOutFab(),
+      floatingActionButton:
+          ResponsiveLayout.useSideNav(context) ? null : FanOutFab(),
     );
   }
 
@@ -205,14 +259,37 @@ class HomeScreen extends ConsumerWidget {
       return SizedBox.shrink();
     }
 
-    return GridView.count(
-      shrinkWrap: true,
-      physics: NeverScrollableScrollPhysics(),
-      crossAxisCount: cards.length == 1 ? 1 : 2,
-      childAspectRatio: cards.length == 1 ? 3.0 : 1.6,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      children: cards,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final int crossAxisCount;
+        final double? mainAxisExtent;
+        if (cards.length == 1) {
+          crossAxisCount = 1;
+          mainAxisExtent = constraints.maxWidth >= 500 ? 92.0 : 100.0;
+        } else if (constraints.maxWidth >= 860) {
+          crossAxisCount = cards.length.clamp(2, 4);
+          mainAxisExtent = 96.0;
+        } else if (constraints.maxWidth >= 500) {
+          crossAxisCount = 2;
+          mainAxisExtent = 92.0;
+        } else {
+          crossAxisCount = 2;
+          mainAxisExtent = null;
+        }
+
+        return GridView(
+          shrinkWrap: true,
+          physics: NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisExtent: mainAxisExtent,
+            childAspectRatio: mainAxisExtent == null ? 1.6 : 1.0,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+          ),
+          children: cards,
+        );
+      },
     );
   }
 

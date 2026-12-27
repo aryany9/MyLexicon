@@ -119,4 +119,51 @@ void main() {
     expect(find.text('मुहावरा जोड़ें'), findsOneWidget);
     expect(find.text('उद्धरण जोड़ें'), findsOneWidget);
   });
+
+  testWidgets(
+      'Close FAB aligns with main FAB and shows tooltip without RenderFollowerLayer error',
+      (tester) async {
+    await tester.pumpWidget(buildTestApp(onBackgroundTap: () {}));
+    await tester.pumpAndSettle();
+
+    final mainFabRect = tester.getRect(find.byKey(const ValueKey('fan_out_main_fab')));
+
+    await tester.tap(find.byKey(const ValueKey('fan_out_main_fab')));
+    await tester.pumpAndSettle();
+
+    final closeFabFinder = find.byKey(const ValueKey('fan_out_close_fab'));
+    expect(tester.getRect(closeFabFinder), mainFabRect);
+
+    // Long-press close FAB to trigger its Tooltip OverlayPortal
+    await tester.longPress(closeFabFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Close FAB aligns with main FAB in RTL', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            floatingActionButton: FanOutFab(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final mainFabRect = tester.getRect(find.byKey(const ValueKey('fan_out_main_fab')));
+
+    await tester.tap(find.byKey(const ValueKey('fan_out_main_fab')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(find.byKey(const ValueKey('fan_out_close_fab'))),
+      mainFabRect,
+    );
+  });
 }

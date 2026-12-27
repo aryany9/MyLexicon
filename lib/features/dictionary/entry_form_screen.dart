@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/services/database_service.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_entry.dart';
 import '../../models/lexicon_type.dart';
 import '../../core/models/app_feature.dart';
 import '../../core/providers/feature_flags_provider.dart';
+import '../../widgets/responsive_container.dart';
 import 'widgets/duplicate_warning_card.dart';
 
 class EntryFormScreen extends ConsumerStatefulWidget {
@@ -300,8 +302,9 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
-        child: Padding(
-          padding: EdgeInsets.all(16.0),
+        child: ResponsiveContainer(
+          maxWidth: ResponsiveLayout.maxFormWidth,
+          padding: EdgeInsets.all(ResponsiveLayout.pagePaddingOf(context)),
           child: Form(
             key: _formKey,
             child: Column(

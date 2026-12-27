@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:mylexicon/models/lexicon_collection.dart';
 import '../../core/services/database_service.dart';
+import '../../core/utils/responsive_layout.dart';
 import '../../models/lexicon_entry.dart';
 import '../../models/lexicon_type.dart';
 import '../../core/models/app_feature.dart';
 import '../../core/providers/feature_flags_provider.dart';
+import '../../widgets/responsive_container.dart';
 
 class EntryDetailScreen extends ConsumerWidget {
   final String entryId;
@@ -171,8 +173,9 @@ class EntryDetailScreen extends ConsumerWidget {
             ],
           ),
           body: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.all(16.0),
+            child: ResponsiveContainer(
+              maxWidth: ResponsiveLayout.maxReadingWidth,
+              padding: EdgeInsets.all(ResponsiveLayout.pagePaddingOf(context)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

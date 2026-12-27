@@ -20,7 +20,6 @@ class _FanOutFabState extends ConsumerState<FanOutFab>
   late final AnimationController _controller;
   late final Animation<double> _expandAnimation;
   final _overlayController = OverlayPortalController();
-  final _layerLink = LayerLink();
 
   @override
   void initState() {
@@ -128,89 +127,89 @@ class _FanOutFabState extends ConsumerState<FanOutFab>
       );
     }
 
-    return CompositedTransformTarget(
-      link: _layerLink,
-      child: OverlayPortal(
-        controller: _overlayController,
-        overlayChildBuilder: (context) {
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && _isOpen) {
-                _toggle();
-              }
-            },
-            child: Stack(
-              children: [
-                // Full-screen backdrop blur and modal tap barrier
-                Positioned.fill(
-                  child: FadeTransition(
-                    opacity: _expandAnimation,
-                    child: GestureDetector(
-                      key: ValueKey('fan_out_backdrop_barrier'),
-                      onTap: _toggle,
-                      behavior: HitTestBehavior.opaque,
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                        child: Container(
-                          color: Colors.black.withValues(alpha: 0.35),
-                        ),
+    return OverlayPortal.overlayChildLayoutBuilder(
+      controller: _overlayController,
+      overlayChildBuilder: (context, info) {
+        final isRtl = Directionality.of(context) == TextDirection.rtl;
+        final fabRect = MatrixUtils.transformRect(
+          info.childPaintTransform,
+          Offset.zero & info.childSize,
+        );
+        final bottom = info.overlaySize.height - fabRect.bottom;
+        final left = isRtl ? fabRect.left : null;
+        final right = isRtl ? null : info.overlaySize.width - fabRect.right;
+
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _isOpen) {
+              _toggle();
+            }
+          },
+          child: Stack(
+            children: [
+              // Full-screen backdrop blur and modal tap barrier
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: _expandAnimation,
+                  child: GestureDetector(
+                    key: ValueKey('fan_out_backdrop_barrier'),
+                    onTap: _toggle,
+                    behavior: HitTestBehavior.opaque,
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                      child: Container(
+                        color: Colors.black.withValues(alpha: 0.35),
                       ),
                     ),
                   ),
                 ),
-                // Anchored fan-out buttons and close FAB
-                Builder(
-                  builder: (context) {
-                    final isRtl = Directionality.of(context) == TextDirection.rtl;
-                    final anchor = isRtl ? Alignment.bottomLeft : Alignment.bottomRight;
-                    return CompositedTransformFollower(
-                      link: _layerLink,
-                      targetAnchor: anchor,
-                      followerAnchor: anchor,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      ...visibleOptions.map(
-                        (opt) => _buildOption(
-                          context: context,
-                          label: opt.label,
-                          icon: opt.icon,
-                          color: opt.color,
-                          type: opt.type,
-                        ),
+              ),
+              // Anchored fan-out buttons and close FAB
+              Positioned(
+                bottom: bottom,
+                left: left,
+                right: right,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    ...visibleOptions.map(
+                      (opt) => _buildOption(
+                        context: context,
+                        label: opt.label,
+                        icon: opt.icon,
+                        color: opt.color,
+                        type: opt.type,
                       ),
-                      SizedBox(height: 8),
-                      FloatingActionButton(
-                        key: ValueKey('fan_out_close_fab'),
-                        heroTag: null,
-                        tooltip: l10n.cancel,
-                        onPressed: _toggle,
-                        elevation: 4,
-                        child: AnimatedRotation(
-                          turns: 0.125,
-                          duration: Duration(milliseconds: 200),
-                          child: Icon(Icons.add),
-                        ),
+                    ),
+                    SizedBox(height: 8),
+                    FloatingActionButton(
+                      key: ValueKey('fan_out_close_fab'),
+                      heroTag: null,
+                      tooltip: l10n.cancel,
+                      onPressed: _toggle,
+                      elevation: 4,
+                      child: AnimatedRotation(
+                        turns: 0.125,
+                        duration: Duration(milliseconds: 200),
+                        child: Icon(Icons.add),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-              ],
-            ),
-          );
-        },
-        child: FloatingActionButton(
-          key: ValueKey('fan_out_main_fab'),
-          heroTag: null,
-          tooltip: l10n.addEntry,
-          onPressed: _toggle,
-          elevation: 4,
-          child: Icon(Icons.add),
-        ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+      child: FloatingActionButton(
+        key: ValueKey('fan_out_main_fab'),
+        heroTag: null,
+        tooltip: l10n.addEntry,
+        onPressed: _toggle,
+        elevation: 4,
+        child: Icon(Icons.add),
       ),
     );
   }
